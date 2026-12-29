@@ -104,7 +104,7 @@ input{
   <p>Después escribe el código del banco.</p>
   <input id="codeInput" maxlength="6"
    placeholder="CÓDIGO" autocomplete="off">
-  <button class="player" onclick="joinRoom()">UNIRME</button>
+  <button class="player" id="joinButton" onclick="joinRoom()">UNIRME</button>
   <p id="joinStatus" class="status"></p>
  </div>
  <button class="back" onclick="goHome()">VOLVER</button>
@@ -132,14 +132,15 @@ input{
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 
 <script>
-const firebaseConfig={
- apiKey:"AIzaSyB8-Lc5wRaM7Pdn71KaUpmCWjJ-rIr8lk",
- authDomain:"banck-maximpoly.firebaseapp.com",
- databaseURL:"https://banck-maximpoly-default-rtdb.firebaseio.com",
- projectId:"banck-maximpoly",
- storageBucket:"banck-maximpoly.firebasestorage.app",
- messagingSenderId:"1088805131124",
- appId:"1:1088805131124:web:dc2945b400519731875221"
+// CONFIGURACIÓN NUEVA DE FIREBASE
+const firebaseConfig = {
+ apiKey: "AIzaSyB8L-Kc5wRaM7Pdn71KaUpmCWjJ-rIr8lk",
+ authDomain: "banck-maximpoly.firebaseapp.com",
+ databaseURL: "https://banck-maximpoly-default-rtdb.firebaseio.com",
+ projectId: "banck-maximpoly",
+ storageBucket: "banck-maximpoly.firebasestorage.app",
+ messagingSenderId: "1088805131124",
+ appId: "1:1088805131124:web:dc2945b400519731875221"
 };
 
 firebase.initializeApp(firebaseConfig);
@@ -250,6 +251,7 @@ async function joinRoom(){
   return;
  }
 
+ $("joinButton").disabled=true;
  status.textContent="Comprobando sala...";
 
  try{
@@ -279,7 +281,7 @@ async function joinRoom(){
 
   const result=await roomRef.transaction(room=>{
    if(room===null){
-    reason="No se encontró la sala.";
+    reason="La sala no existe o no se pudo leer.";
     return;
    }
 
@@ -334,6 +336,8 @@ async function joinRoom(){
 
  }catch(e){
   status.textContent="Error Firebase: "+e.message;
+ }finally{
+  $("joinButton").disabled=false;
  }
 }
 
