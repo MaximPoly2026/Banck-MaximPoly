@@ -1,11 +1,9 @@
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Banck MaximPoly</title>
-
 <style>
 *{box-sizing:border-box}
 body{
@@ -33,7 +31,7 @@ input{
  width:100%;padding:15px;margin-top:15px;
  border-radius:10px;border:1px solid #65748b;
  background:#101827;color:white;
- text-align:center;font-size:20px
+ text-align:center;font-size:17px
 }
 .hidden{display:none}
 .code{font-size:34px;color:#f5c451;
@@ -45,7 +43,6 @@ input{
 }
 </style>
 </head>
-
 <body>
 <div class="app">
 
@@ -53,14 +50,12 @@ input{
  <div style="font-size:65px">🏦</div>
  <h1>BANCK MAXIMPOLY</h1>
  <p class="subtitle">TU BANCO, TU PARTIDA 👑</p>
-
  <div class="panel">
   <div style="font-size:45px">👑</div>
   <h2>SOY EL BANCO</h2>
   <p>Crear y administrar una sala.</p>
   <button class="bank" onclick="createRoom()">CREAR SALA</button>
  </div>
-
  <div class="panel">
   <div style="font-size:45px">🎮</div>
   <h2>SOY JUGADOR</h2>
@@ -89,9 +84,12 @@ input{
  <div style="font-size:55px">🎮</div>
  <h2 style="color:#60a5fa">UNIRME A UNA SALA</h2>
  <div class="panel">
-  <p>Escribe el código del banco.</p>
+  <p>Primero escribe tu nombre.</p>
+  <input id="playerName" maxlength="20"
+   placeholder="Tu nombre" autocomplete="off">
+  <p>Después escribe el código del banco.</p>
   <input id="codeInput" maxlength="6"
-   placeholder="ABC123" autocomplete="off">
+   placeholder="CÓDIGO" autocomplete="off">
   <button class="player" onclick="joinRoom()">UNIRME</button>
   <p id="joinStatus" class="status"></p>
  </div>
@@ -102,6 +100,8 @@ input{
  <div style="font-size:55px">🎮</div>
  <h2 style="color:#60a5fa">SALA DE JUEGO</h2>
  <div class="panel">
+  <p>Bienvenido</p>
+  <h2 id="welcomeName" style="color:#f5c451"></h2>
   <p>Código de sala</p>
   <div class="code" id="playerCode"></div>
   <h3>Jugadores</h3>
@@ -113,7 +113,6 @@ input{
 
 </div>
 
-<!-- Firebase CDN -->
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
@@ -131,27 +130,28 @@ const firebaseConfig = {
 
 firebase.initializeApp(firebaseConfig);
 
-const auth = firebase.auth();
-const db = firebase.database();
+const auth=firebase.auth();
+const db=firebase.database();
 
-let uid = null;
-let currentRoom = null;
-let roomListener = null;
+let uid=null;
+let currentRoom=null;
+let roomListener=null;
+let myName="";
 
-const $ = id => document.getElementById(id);
+const $=id=>document.getElementById(id);
 
 auth.signInAnonymously()
-.then(result => {
- uid = result.user.uid;
- $("connection").textContent = "Conectado a Firebase ✓";
+.then(result=>{
+ uid=result.user.uid;
+ $("connection").textContent="Conectado a Firebase ✓";
 })
-.catch(error => {
- $("connection").textContent = "Error de conexión: " + error.message;
+.catch(error=>{
+ $("connection").textContent="Error: "+error.message;
 });
 
 function hideAll(){
  ["home","bankScreen","joinScreen","playerScreen"]
- .forEach(id => $(id).classList.add("hidden"));
+ .forEach(id=>$(id).classList.add("hidden"));
 }
 
 function goHome(){
@@ -168,10 +168,10 @@ function makeCode(){
 }
 
 async function createRoom(){
- if(!uid){alert("Espera a que Firebase se conecte.");return;}
+ if(!uid){alert("Espera la conexión con Firebase.");return;}
 
  try{
-  let code, ref, snap;
+  let code,ref,snap;
   do{
    code=makeCode();
    ref=db.ref("rooms/"+code);
@@ -190,8 +190,9 @@ async function createRoom(){
   hideAll();
   $("bankScreen").classList.remove("hidden");
   listenRoom();
+
  }catch(e){
-  alert("No se pudo crear la sala: "+e.message);
+  alert("Error al crear sala: "+e.message);
  }
 }
 
@@ -201,10 +202,19 @@ function showJoin(){
 }
 
 async function joinRoom(){
- if(!uid){alert("Espera a que Firebase se conecte.");return;}
+ if(!uid){
+  $("joinStatus").textContent="Espera la conexión con Firebase.";
+  return;
+ }
 
+ const playerName=$("playerName").value.trim();
  const code=$("codeInput").value.trim().toUpperCase();
  const status=$("joinStatus");
+
+ if(!playerName){
+  status.textContent="Escribe tu nombre.";
+  return;
+ }
 
  if(!/^[A-Z0-9]{6}$/.test(code)){
   status.textContent="Escribe un código válido de 6 caracteres.";
@@ -239,19 +249,24 @@ async function joinRoom(){
    if(Object.keys(players).length>=4) return;
 
    players[uid]={
-    name:"Jugador "+(Object.keys(players).length+1),
+    name:playerName,
     joinedAt:firebase.database.ServerValue.TIMESTAMP
    };
+
    return players;
   });
 
   if(!result.committed){
-   status.textContent="La sala está llena. Máximo 4 jugadores.";
+   status.textContent="La sala está llena.";
    return;
   }
 
   currentRoom=code;
+  myName=playerName;
+
   $("playerCode").textContent=code;
+  $("welcomeName").textContent=playerName;
+
   hideAll();
   $("playerScreen").classList.remove("hidden");
   listenRoom();
@@ -292,8 +307,6 @@ function listenRoom(){
   });
 
   $("playerCount").textContent=ids.length+" / 4 jugadores";
-  $("bankStatus").textContent=
-   room.status==="waiting"?"Esperando jugadores...":"Sala activa";
  };
 
  db.ref("rooms/"+currentRoom).on("value",roomListener);
@@ -301,6 +314,7 @@ function listenRoom(){
 
 function copyCode(){
  const code=$("roomCode").textContent;
+
  if(navigator.clipboard){
   navigator.clipboard.writeText(code)
   .then(()=>$("bankStatus").textContent="¡Código copiado!")
