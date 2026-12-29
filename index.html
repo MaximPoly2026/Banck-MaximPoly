@@ -9,109 +9,52 @@
 
 <style>
 *{box-sizing:border-box}
-
 body{
- margin:0;
- padding:20px;
- min-height:100vh;
- background:#101827;
- color:white;
+ margin:0;padding:20px;min-height:100vh;
+ background:#101827;color:white;
  font-family:Arial,sans-serif;
- display:flex;
- justify-content:center;
- align-items:center;
+ display:flex;justify-content:center;align-items:center
 }
-
-.app{
- width:100%;
- max-width:420px;
- text-align:center;
-}
-
+.app{width:100%;max-width:420px;text-align:center}
 h1{color:#f5c451;font-size:28px}
 .subtitle{color:#aab5c5;font-size:13px;margin-bottom:30px}
-
 .panel{
- background:#1d2b40;
- border:1px solid #40516b;
- border-radius:18px;
- padding:22px;
- margin-bottom:16px;
+ background:#1d2b40;border:1px solid #40516b;
+ border-radius:18px;padding:22px;margin-bottom:16px
 }
-
 button{
- width:100%;
- padding:16px;
- margin-top:12px;
- border:0;
- border-radius:11px;
- font-weight:bold;
- font-size:15px;
- cursor:pointer;
+ width:100%;padding:16px;margin-top:12px;
+ border:0;border-radius:11px;font-weight:bold;
+ font-size:15px;cursor:pointer
 }
-
-button:disabled{
- opacity:.4;
- cursor:not-allowed;
-}
-
+button:disabled{opacity:.4;cursor:not-allowed}
 .bank{background:#e5b743;color:#172033}
 .player{background:#367bc4;color:white}
 .back{background:#39485e;color:white}
-
 input{
- width:100%;
- padding:15px;
- margin-top:15px;
- border-radius:10px;
- border:1px solid #65748b;
- background:#101827;
- color:white;
- text-align:center;
- font-size:17px;
+ width:100%;padding:15px;margin-top:15px;
+ border-radius:10px;border:1px solid #65748b;
+ background:#101827;color:white;
+ text-align:center;font-size:17px
 }
-
 .hidden{display:none!important}
-
 .code{
- font-size:34px;
- color:#f5c451;
- font-weight:bold;
- letter-spacing:5px;
- margin:20px;
+ font-size:34px;color:#f5c451;
+ font-weight:bold;letter-spacing:5px;margin:20px
 }
-
-.status{
- font-size:13px;
- color:#b8c5d6;
- margin-top:15px;
-}
-
+.status{font-size:13px;color:#b8c5d6;margin-top:15px}
 .item{
- padding:12px;
- margin:8px 0;
- background:#293c55;
- border-radius:9px;
- text-align:left;
+ padding:12px;margin:8px 0;
+ background:#293c55;border-radius:9px;text-align:left
 }
-
-.started{
- color:#65e6a3;
- font-weight:bold;
- font-size:17px;
-}
-
-.waiting{
- color:#f5c451;
-}
-
+.started{color:#65e6a3;font-weight:bold;font-size:17px}
+.waiting{color:#f5c451}
 </style>
 </head>
 
 <body>
 <div class="app">
 
-<!-- INICIO -->
 <div id="home">
  <div style="font-size:65px">🏦</div>
  <h1>BANCK MAXIMPOLY</h1>
@@ -130,107 +73,73 @@ input{
   <p>Entrar a una partida.</p>
   <button class="player" onclick="showJoin()">UNIRME A UNA SALA</button>
  </div>
-
  <p class="status" id="connection">Conectando...</p>
 </div>
 
-<!-- BANCO -->
 <div id="bankScreen" class="hidden">
  <div style="font-size:55px">🏦</div>
  <h2 style="color:#f5c451">BANCO MAXIMPOLY</h2>
-
  <div class="panel">
   <p>CÓDIGO DE TU SALA</p>
   <div class="code" id="roomCode"></div>
-
   <button class="bank" onclick="copyCode()">COPIAR CÓDIGO</button>
-
   <p id="bankStatus" class="status"></p>
-
   <h3>JUGADORES</h3>
   <div id="playersList"></div>
-
   <p id="playerCount" class="status">0 / 4 jugadores</p>
-
   <button id="startButton" class="bank hidden"
-   onclick="startGame()" disabled>
-   INICIAR PARTIDA
-  </button>
-
-  <p id="gameStatus" class="status waiting">
-   Esperando jugadores...
-  </p>
+   onclick="startGame()" disabled>INICIAR PARTIDA</button>
+  <p id="gameStatus" class="status waiting">Esperando jugadores...</p>
  </div>
-
  <button class="back" onclick="goHome()">VOLVER</button>
 </div>
 
-<!-- UNIRSE -->
 <div id="joinScreen" class="hidden">
  <div style="font-size:55px">🎮</div>
  <h2 style="color:#60a5fa">UNIRME A UNA SALA</h2>
-
  <div class="panel">
   <p>Primero escribe tu nombre.</p>
-
   <input id="playerName" maxlength="20"
    placeholder="Tu nombre" autocomplete="off">
-
   <p>Después escribe el código del banco.</p>
-
   <input id="codeInput" maxlength="6"
    placeholder="CÓDIGO" autocomplete="off">
-
   <button class="player" onclick="joinRoom()">UNIRME</button>
-
   <p id="joinStatus" class="status"></p>
  </div>
-
  <button class="back" onclick="goHome()">VOLVER</button>
 </div>
 
-<!-- JUGADOR -->
 <div id="playerScreen" class="hidden">
  <div style="font-size:55px">🎮</div>
  <h2 style="color:#60a5fa">SALA DE JUEGO</h2>
-
  <div class="panel">
   <p>Bienvenido</p>
-
   <h2 id="welcomeName" style="color:#f5c451"></h2>
-
   <p>Código de sala</p>
   <div class="code" id="playerCode"></div>
-
   <h3>Jugadores</h3>
   <div id="playerRoomList"></div>
-
-  <p id="playerGameStatus" class="status">
-   Esperando al banco...
-  </p>
+  <p id="playerGameStatus" class="status">Esperando al banco...</p>
  </div>
-
  <button class="back" onclick="goHome()">VOLVER</button>
 </div>
 
 </div>
 
-<!-- FIREBASE -->
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 
 <script>
-
-// CONFIGURACIÓN FIREBASE
-const firebaseConfig = {
- apiKey: "AIzaSyB8L-Kc5wRaM7Pdn71KaUpmCWjJ-rIr8lk",
- authDomain: "banck-maximpoly.firebaseapp.com",
- databaseURL: "https://banck-maximpoly-default-rtdb.firebaseio.com",
- projectId: "banck-maximpoly",
- storageBucket: "banck-maximpoly.firebasestorage.app",
- messagingSenderId: "1088805131124",
- appId: "1:1088805131124:web:dc2945b400519731875221"
+const firebaseConfig={
+ apiKey:"AIzaSyB8-Lc5wRaM7Pdn71KaUpmCWjJ-rIr8lk",
+ authDomain:"banck-maximpoly.firebaseapp.com",
+ databaseURL:"https://banck-maximpoly-default-rtdb.firebaseio.com",
+ projectId:"banck-maximpoly",
+ storageBucket:"banck-maximpoly.firebasestorage.app",
+ messagingSenderId:"1088805131124",
+ appId:"1:1088805131124:web:dc2945b400519731875221"
 };
 
 firebase.initializeApp(firebaseConfig);
@@ -242,20 +151,19 @@ let uid=null;
 let currentRoom=null;
 let roomListener=null;
 let myName="";
+let myRole=null;
 
 const $=id=>document.getElementById(id);
 
-// CONEXIÓN
 auth.signInAnonymously()
 .then(result=>{
  uid=result.user.uid;
  $("connection").textContent="Conectado a Firebase ✓";
 })
 .catch(error=>{
- $("connection").textContent="Error: "+error.message;
+ $("connection").textContent="Error de conexión: "+error.message;
 });
 
-// CAMBIAR PANTALLAS
 function hideAll(){
  ["home","bankScreen","joinScreen","playerScreen"]
  .forEach(id=>$(id).classList.add("hidden"));
@@ -270,18 +178,17 @@ function stopRoomListener(){
 
 function goHome(){
  stopRoomListener();
+ currentRoom=null;
+ myRole=null;
  hideAll();
  $("home").classList.remove("hidden");
- currentRoom=null;
 }
 
 function makeCode(){
  return Math.random().toString(36).substring(2,8).toUpperCase();
 }
 
-// CREAR SALA
 async function createRoom(){
-
  if(!uid){
   alert("Espera la conexión con Firebase.");
   return;
@@ -304,13 +211,13 @@ async function createRoom(){
   });
 
   currentRoom=code;
+  myRole="bank";
 
   $("roomCode").textContent=code;
   $("bankStatus").textContent="Sala creada correctamente.";
 
   hideAll();
   $("bankScreen").classList.remove("hidden");
-
   listenRoom();
 
  }catch(e){
@@ -318,15 +225,12 @@ async function createRoom(){
  }
 }
 
-// MOSTRAR UNIRSE
 function showJoin(){
  hideAll();
  $("joinScreen").classList.remove("hidden");
 }
 
-// UNIR JUGADOR
 async function joinRoom(){
-
  if(!uid){
   $("joinStatus").textContent="Espera la conexión con Firebase.";
   return;
@@ -342,79 +246,101 @@ async function joinRoom(){
  }
 
  if(!/^[A-Z0-9]{6}$/.test(code)){
-  status.textContent="Escribe un código válido de 6 caracteres.";
+  status.textContent="Código inválido: deben ser 6 caracteres.";
   return;
  }
 
- status.textContent="Buscando sala...";
+ status.textContent="Comprobando sala...";
 
  try{
   const roomRef=db.ref("rooms/"+code);
-  const snap=await roomRef.get();
+  const initial=await roomRef.get();
 
-  if(!snap.exists()){
+  if(!initial.exists()){
    status.textContent="No encontramos esa sala.";
    return;
   }
 
-  const room=snap.val();
+  const initialRoom=initial.val();
 
-  if(room.bankUid===uid){
+  if(initialRoom.bankUid===uid){
    status.textContent="Este dispositivo es el banco.";
    return;
   }
 
-  if(room.status!=="waiting"){
+  if(initialRoom.status!=="waiting"){
    status.textContent="La partida ya comenzó.";
    return;
   }
 
-  const result=await roomRef.transaction(room=>{
+  status.textContent="Intentando entrar...";
 
-   if(!room || room.status!=="waiting") return;
+  let reason="";
+
+  const result=await roomRef.transaction(room=>{
+   if(room===null){
+    reason="No se encontró la sala.";
+    return;
+   }
+
+   if(room.bankUid===uid){
+    reason="Este dispositivo es el banco.";
+    return;
+   }
+
+   if(room.status!=="waiting"){
+    reason="La partida ya comenzó.";
+    return;
+   }
 
    room.players=room.players||{};
 
-   if(room.players[uid]) return room;
+   if(room.players[uid]){
+    reason="";
+    return room;
+   }
 
-   if(Object.keys(room.players).length>=4) return;
+   const count=Object.keys(room.players).length;
+
+   if(count>=4){
+    reason="La sala está llena (4/4).";
+    return;
+   }
 
    room.players[uid]={
     name:playerName,
     joinedAt:Date.now()
    };
 
+   reason="";
    return room;
-  });
+  },undefined,false);
 
   if(!result.committed){
-   status.textContent="La sala comenzó o está llena.";
+   status.textContent=reason||"No se pudo completar el ingreso. Revisa Firebase.";
    return;
   }
 
   currentRoom=code;
   myName=playerName;
+  myRole="player";
 
   $("playerCode").textContent=code;
   $("welcomeName").textContent=playerName;
 
   hideAll();
   $("playerScreen").classList.remove("hidden");
-
   listenRoom();
 
  }catch(e){
-  status.textContent="Error: "+e.message;
+  status.textContent="Error Firebase: "+e.message;
  }
 }
 
-// ESCUCHAR CAMBIOS DE LA SALA
 function listenRoom(){
-
  stopRoomListener();
 
  roomListener=snap=>{
-
   const room=snap.val();
 
   if(!room){
@@ -431,76 +357,58 @@ function listenRoom(){
   $("playerRoomList").innerHTML="";
 
   ids.forEach(id=>{
-
    const div=document.createElement("div");
    div.className="item";
-   div.textContent="🎮 "+players[id].name;
+   div.textContent="🎮 "+(players[id].name||"Jugador");
 
    $("playersList").appendChild(div);
-
    $("playerRoomList").appendChild(div.cloneNode(true));
   });
 
   $("playerCount").textContent=count+" / 4 jugadores";
 
-  // SOLO EL BANCO VE EL BOTÓN
-  if(room.bankUid===uid){
-
+  if(myRole==="bank"){
    $("startButton").classList.remove("hidden");
-
    $("startButton").disabled=!(
-    count>=3 &&
-    count<=4 &&
-    room.status==="waiting"
+    count>=3 && count<=4 && room.status==="waiting"
    );
 
    if(room.status==="started"){
     $("gameStatus").textContent="🎉 ¡LA PARTIDA HA COMENZADO!";
     $("gameStatus").className="status started";
-   }
-   else if(count<3){
+   }else if(count<3){
     $("gameStatus").textContent="Se necesitan al menos 3 jugadores.";
     $("gameStatus").className="status waiting";
-   }
-   else{
+   }else{
     $("gameStatus").textContent="¡Ya puedes iniciar la partida!";
     $("gameStatus").className="status started";
    }
   }
 
-  // AVISO PARA LOS JUGADORES
-  if(room.status==="started"){
-   $("playerGameStatus").textContent="🎉 ¡LA PARTIDA HA COMENZADO!";
-   $("playerGameStatus").className="status started";
+  if(myRole==="player"){
+   if(room.status==="started"){
+    $("playerGameStatus").textContent="🎉 ¡LA PARTIDA HA COMENZADO!";
+    $("playerGameStatus").className="status started";
+   }else{
+    $("playerGameStatus").textContent="Esperando al banco...";
+    $("playerGameStatus").className="status waiting";
+   }
   }
-  else{
-   $("playerGameStatus").textContent="Esperando al banco...";
-   $("playerGameStatus").className="status waiting";
-  }
-
  };
 
- db.ref("rooms/"+currentRoom).on("value",roomListener);
+ db.ref("rooms/"+currentRoom).on("value",roomListener,error=>{
+  alert("Error al escuchar la sala: "+error.message);
+ });
 }
 
-// INICIAR PARTIDA
 async function startGame(){
-
- if(!currentRoom || !uid) return;
+ if(!currentRoom || !uid || myRole!=="bank") return;
 
  const roomRef=db.ref("rooms/"+currentRoom);
 
- $("gameStatus").textContent="Iniciando partida...";
-
  try{
-
   const result=await roomRef.transaction(room=>{
-
-   if(!room) return;
-
-   if(room.bankUid!==uid) return;
-
-   if(room.status!=="waiting") return;
+   if(!room || room.bankUid!==uid || room.status!=="waiting") return;
 
    const count=Object.keys(room.players||{}).length;
 
@@ -510,35 +418,27 @@ async function startGame(){
    room.startedAt=Date.now();
 
    return room;
-  });
+  },undefined,false);
 
   if(!result.committed){
-   alert("No se pudo iniciar. Necesitas 3 o 4 jugadores.");
+   alert("No se pudo iniciar. Comprueba que haya 3 o 4 jugadores.");
   }
-
  }catch(e){
   alert("Error al iniciar: "+e.message);
  }
 }
 
-// COPIAR CÓDIGO
 function copyCode(){
-
  const code=$("roomCode").textContent;
 
  if(navigator.clipboard){
   navigator.clipboard.writeText(code)
-  .then(()=>{
-   $("bankStatus").textContent="¡Código copiado!";
-  })
-  .catch(()=>{
-   $("bankStatus").textContent="Código: "+code;
-  });
+  .then(()=>$("bankStatus").textContent="¡Código copiado!")
+  .catch(()=>$("bankStatus").textContent="Código: "+code);
  }else{
   $("bankStatus").textContent="Código: "+code;
  }
 }
-
 </script>
 </body>
 </html>
