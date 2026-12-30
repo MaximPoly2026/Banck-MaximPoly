@@ -239,67 +239,49 @@ function showJoin(){hideAll();$("joinScreen").classList.remove("hidden");}
 // Permite que un jugador ya registrado vuelva a entrar, incluso si la partida comenzó.
 // Un jugador nuevo solo puede entrar mientras la sala está esperando.
 async function joinRoom(){
- if(!uid){$("joinStatus").textContent="Firebase todavía se está conectando. Espera unos segundos.";return;}
- const name=$("playerName").value.trim();
- const code=$("codeInput").value.trim().toUpperCase();
- if(!name){$("joinStatus").textContent="Escribe tu nombre.";return;}
- if(!/^[A-Z0-9]{6}$/.test(code)){$("joinStatus").textContent="Código inválido. Debe tener 6 letras o números.";return;}
- $("joinStatus").textContent="Buscando sala "+code+"...";
- const roomRef=db.ref("rooms/"+code);
+ if(!uid){$('joinStatus').textContent='Firebase todavía se está conectando. Espera unos segundos.';return;}
+ const name=$('playerName').value.trim();
+ const code=$('codeInput').value.trim().toUpperCase();
+ if(!name){$('joinStatus').textContent='Escribe tu nombre.';return;}
+ if(!/^[A-Z0-9]{6}$/.test(code)){$('joinStatus').textContent='Código inválido. Debe tener 6 letras o números.';return;}
+ $('joinStatus').textContent='Consultando la sala '+code+' en Firebase...';
+ const roomRef=db.ref('rooms/'+code);
  try{
-  // Primero comprobamos que la sala exista y podamos leerla.
-  const initial=await roomRef.once("value");
-  if(!initial.exists()){
-   $("joinStatus").textContent="No encontramos la sala "+code+". Revisa el código en el dispositivo del banco.";
+  // Leer primero el estado REAL de la sala en el servidor.
+  const snap=await roomRef.once('value');
+  if(!snap.exists()){
+   $('joinStatus').textContent='Firebase no encuentra la sala '+code+'. Comprueba que ese sea el código que muestra el banco ahora mismo.';
    return;
   }
-  const firstRoom=initial.val()||{};
-  const firstPlayers=firstRoom.players||{};
-  const alreadyJoined=Object.prototype.hasOwnProperty.call(firstPlayers,uid);
-  if(!alreadyJoined&&firstRoom.status==="started"){
-   $("joinStatus").textContent="Esta partida ya comenzó. Solo pueden volver a entrar los jugadores que ya estaban registrados en este dispositivo.";
+  const room=snap.val()||{};
+  const players=room.players||{};
+  const alreadyJoined=Object.prototype.hasOwnProperty.call(players,uid);
+  if(!alreadyJoined&&room.status==='started'){
+   $('joinStatus').textContent='La partida ya comenzó. Solo pueden volver a entrar los jugadores registrados anteriormente en este mismo dispositivo.';
    return;
   }
-  if(!alreadyJoined&&Object.keys(firstPlayers).length>=4){
-   $("joinStatus").textContent="La sala ya tiene sus 4 jugadores.";
+  if(!alreadyJoined&&Object.keys(players).length>=4){
+   $('joinStatus').textContent='La sala ya tiene sus 4 jugadores.';
    return;
   }
-  let stopReason="";
-  const result=await roomRef.transaction(room=>{
-   stopReason="";
-   if(!room){stopReason="La sala dejó de existir. Comprueba el código.";return;}
-   room.players=room.players||{};
-   room.balances=room.balances||{};
-   // Si este UID ya estaba registrado, conservar todos sus datos.
-   if(Object.prototype.hasOwnProperty.call(room.players,uid))return room;
-   if(room.status==="started"){
-    stopReason="La partida comenzó antes de completar la entrada.";
-    return;
-   }
-   if(Object.keys(room.players).length>=4){
-    stopReason="La sala alcanzó el máximo de 4 jugadores.";
-    return;
-   }
-   room.players[uid]={name:name,joinedAt:Date.now()};
-   if(room.balances[uid]===undefined)room.balances[uid]=0;
-   return room;
-  },undefined,false);
-  if(!result.committed){
-   $("joinStatus").textContent=stopReason||"Firebase no confirmó la entrada. Comprueba la conexión y las reglas de la base de datos.";
-   return;
+  // Actualización directa de las dos rutas del jugador. No usa una transacción
+  // sobre toda la sala, que podía recibir null en el caché local y abortar.
+  const updates={};
+  if(!alreadyJoined){
+   updates['players/'+uid]={name:name,joinedAt:Date.now()};
+   if(!room.balances||room.balances[uid]===undefined)updates['balances/'+uid]=0;
   }
-  const savedRoom=result.snapshot.val()||{};
-  if(!savedRoom.players||!Object.prototype.hasOwnProperty.call(savedRoom.players,uid)){
-   $("joinStatus").textContent="Firebase guardó la sala, pero no confirmó este jugador. Vuelve a intentarlo.";
-   return;
+  if(Object.keys(updates).length){
+   await roomRef.update(updates);
   }
   currentRoom=code;
-  myRole="player";
-  myName=savedRoom.players[uid].name||name;
+  myRole='player';
+  myName=alreadyJoined?(players[uid].name||name):name;
+  $('joinStatus').textContent='';
   openGame();
  }catch(e){
-  console.error("Error al unirse a la sala:",e);
-  $("joinStatus").textContent="Error de Firebase: "+(e.code||"desconocido")+" — "+(e.message||"No se pudo completar la entrada.");
+  console.error('Error al unirse a la sala:',e);
+  $('joinStatus').textContent='Firebase rechazó la entrada: '+(e.code||'error')+' — '+(e.message||'Comprueba las reglas y la conexión.');
  }
 }
 
