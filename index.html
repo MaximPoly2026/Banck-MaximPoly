@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>Banck MaximPoly</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:16px;min-height:100vh;background:#101827;color:white;font-family:Arial,sans-serif;display:flex;justify-content:center}
+.app{width:100%;max-width:450px;text-align:center;margin:15px auto}
+h1{color:#f5c451;font-size:28px}
+.subtitle,.small{color:#aab5c5;font-size:13px}
+.panel{background:#1d2b40;border:1px solid #40516b;border-radius:16px;padding:18px;margin-bottom:14px}
+button{width:100%;padding:14px;margin-top:10px;border:0;border-radius:10px;font-weight:bold;font-size:14px;cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}
+.bank{background:#e5b743;color:#172033}
+.player{background:#367bc4;color:white}
+.back{background:#39485e;color:white}
+.danger{background:#a83e4a;color:white}
+.success{background:#16834a;color:white}
+input,select{width:100%;padding:13px;margin-top:10px;border-radius:9px;border:1px solid #65748b;background:#101827;color:white;text-align:center;font-size:16px}
+.hidden{display:none!important}
+.code{font-size:32px;color:#f5c451;font-weight:bold;letter-spacing:5px;margin:15px}
+.status{font-size:13px;color:#b8c5d6;margin-top:12px}
+.item{padding:12px;margin:8px 0;background:#293c55;border-radius:9px;text-align:left;font-size:14px;overflow-wrap:anywhere}
+.balance{font-size:30px;color:#f5c451;font-weight:bold;margin:10px}
+.section-title{color:#f5c451;text-align:left}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:10px}
+.grid button{margin:0;padding:14px 5px}
+hr{border:0;border-top:1px solid #40516b;margin:16px 0}
+.green-balance{color:#22c55e!important}
+.red-balance{color:#ef4444!important}
+.action-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.action-grid button{margin-top:10px}
+</style>
+</head>
+<body>
+<div class="app">
+
+<div id="home">
+ <div style="font-size:65px">🏦</div>
+ <h1>BANCK MAXIMPOLY</h1>
+ <p class="subtitle">TU BANCO, TU PARTIDA 👑</p>
+ <div class="panel">
+  <div style="font-size:45px">👑</div>
+  <h2>SOY EL BANCO</h2>
+  <p>Crear y administrar una sala.</p>
+  <button class="bank" onclick="createRoom()">CREAR SALA</button>
+ </div>
+ <div class="panel">
+  <div style="font-size:45px">🎮</div>
+  <h2>SOY JUGADOR</h2>
+  <p>Entrar a una partida.</p>
+  <button class="player" onclick="showJoin()">UNIRME A UNA SALA</button>
+ </div>
+ <p class="status" id="connection">Conectando...</p>
+</div>
+
+<div id="joinScreen" class="hidden">
+ <h2 style="color:#60a5fa">UNIRME A UNA SALA</h2>
+ <div class="panel">
+  <input id="playerName" maxlength="20" placeholder="Tu nombre">
+  <input id="codeInput" maxlength="6" placeholder="CÓDIGO DE SALA">
+  <button class="player" onclick="joinRoom()">UNIRME</button>
+  <p id="joinStatus" class="status"></p>
+ </div>
+ <button class="back" onclick="goHome()">VOLVER</button>
+</div>
+
+<div id="gameScreen" class="hidden">
+ <div style="font-size:48px" id="roleIcon">🏦</div>
+ <h2 id="roleTitle" style="color:#f5c451">BANCO MAXIMPOLY</h2>
+ <p class="small">Código de sala</p>
+ <div class="code" id="roomCode"></div>
+ <button class="back" onclick="copyCode()">COPIAR CÓDIGO</button>
+
+ <div class="panel" id="bankPanel">
+  <h3>DINERO DEL BANCO</h3>
+  <div class="balance">MP$ ∞</div>
+  <p class="small">Dinero ilimitado</p>
+  <hr>
+  <h3>JUGADORES</h3>
+  <div id="playersList"></div>
+  <p id="playerCount" class="status">0 / 4 jugadores</p>
+  <button class="bank" id="startButton" onclick="startGame()">INICIAR PARTIDA</button>
+  <p id="bankStatus" class="status"></p>
+  <hr>
+  <h3>ENTREGAR DINERO</h3>
+  <select id="giveTo"></select>
+  <input id="giveAmount" type="number" min="1" step="1" placeholder="Cantidad MP$">
+  <button class="bank" onclick="giveMoney()">ENTREGAR DINERO</button>
+  <hr>
+  <h3>ADMINISTRAR SALDO DE JUGADORES</h3>
+  <p class="small">Selecciona un jugador y aumenta o descuenta dinero de su saldo.</p>
+  <select id="adjustTo"></select>
+  <input id="adjustAmount" type="number" min="1" step="1" placeholder="Cantidad MP$">
+  <div class="action-grid">
+   <button class="success" onclick="adjustMoney('add')">AUMENTAR</button>
+   <button class="danger" onclick="adjustMoney('subtract')">DESCONTAR</button>
+  </div>
+  <p id="adjustStatus" class="status"></p>
+ </div>
+
+ <div class="panel" id="playerPanel">
+  <p>Bienvenido</p>
+  <h2 id="welcomeName" style="color:#f5c451"></h2>
+  <h3>MI SALDO</h3>
+  <div class="balance" id="myBalance">MP$0</div>
+  <p id="gameStatus" class="status"></p>
+ </div>
+
+ <div class="panel">
+  <h3 class="section-title">💸 TRANSFERENCIAS Y PAGOS</h3>
+  <select id="transferTo"></select>
+  <input id="transferAmount" type="number" min="1" step="1" placeholder="Cantidad MP$">
+  <input id="transferNote" maxlength="60" placeholder="Concepto del pago (opcional)">
+  <button class="player" onclick="transferMoney()">REALIZAR PAGO</button>
+  <p id="transferStatus" class="status"></p>
+ </div>
+
+ <div class="panel">
+  <h3 class="section-title">📒 DEUDAS Y CUENTAS PENDIENTES</h3>
+  <p class="small">Registra quién debe y quién tiene que recibir.</p>
+  <div id="bankDebtFields">
+   <p class="small">¿Quién debe?</p>
+   <select id="debtDebtor"></select>
+  </div>
+  <div id="playerDebtFields" class="hidden">
+   <p class="small">La deuda se registrará a tu nombre.</p>
+  </div>
+  <p class="small">¿A quién debe pagar?</p>
+  <select id="debtCreditor"></select>
+  <input id="debtAmount" type="number" min="1" step="1" placeholder="Cantidad MP$">
+  <input id="debtNote" maxlength="60" placeholder="Motivo de la deuda">
+  <input id="debtDate" type="date">
+  <button class="bank" onclick="createDebt()">REGISTRAR DEUDA</button>
+  <p id="debtStatus" class="status"></p>
+  <hr>
+  <h3 class="section-title">🟢 ME DEBEN</h3>
+  <div id="owedToMe"></div>
+  <hr>
+  <h3 class="section-title">🔴 DEBO PAGAR</h3>
+  <div id="iOwe"></div>
+  <hr>
+  <h3 class="section-title">📋 HISTORIAL DE DEUDAS</h3>
+  <div id="debtHistory"></div>
+ </div>
+
+ <div class="panel">
+  <h3 class="section-title">🧮 CALCULADORA</h3>
+  <input id="calcDisplay" placeholder="0" readonly>
+  <div class="grid">
+   <button class="back" onclick="calcAdd('7')">7</button>
+   <button class="back" onclick="calcAdd('8')">8</button>
+   <button class="back" onclick="calcAdd('9')">9</button>
+   <button class="bank" onclick="calcAdd('/')">÷</button>
+   <button class="back" onclick="calcAdd('4')">4</button>
+   <button class="back" onclick="calcAdd('5')">5</button>
+   <button class="back" onclick="calcAdd('6')">6</button>
+   <button class="bank" onclick="calcAdd('*')">×</button>
+   <button class="back" onclick="calcAdd('1')">1</button>
+   <button class="back" onclick="calcAdd('2')">2</button>
+   <button class="back" onclick="calcAdd('3')">3</button>
+   <button class="bank" onclick="calcAdd('-')">−</button>
+   <button class="back" onclick="calcAdd('0')">0</button>
+   <button class="back" onclick="calcAdd('.')">.</button>
+   <button class="danger" onclick="calcClear()">C</button>
+   <button class="danger" onclick="calcBackspace()">⌫</button>
+   <button class="bank" onclick="calcAdd('+')">+</button>
+  </div>
+  <button class="player" onclick="calcResult()">CALCULAR =</button>
+ </div>
+
+ <div class="panel">
+  <h3 class="section-title">📜 HISTORIAL DE MOVIMIENTOS</h3>
+  <div id="historyList"></div>
+ </div>
+ <button class="back" onclick="goHome()">VOLVER AL INICIO</button>
+</div>
+</div>
+
+<audio id="transferSound" src="awooo-ryan.mp3" preload="auto"></audio>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script>
+/* CONFIGURACIÓN ORIGINAL DE FIREBASE */
+const firebaseConfig = {
+ apiKey: "AIzaSyB8L-Kc5wRaM7Pdn71KaUpmCWjJ-rIr8lk",
+ authDomain: "banck-maximpoly.firebaseapp.com",
+ databaseURL: "https://banck-maximpoly-default-rtdb.firebaseio.com",
+ projectId: "banck-maximpoly",
+ storageBucket: "banck-maximpoly.firebasestorage.app",
+ messagingSenderId: "1088805131124",
+ appId: "1:1088805131124:web:dc2945b400519731875221"
+};
+
+firebase.initializeApp(firebaseConfig);
+const auth=firebase.auth();
+const db=firebase.database();
+let uid=null;
+let currentRoom=null;
+let roomListener=null;
+let myName="";
+let myRole="";
+const $=id=>document.getElementById(id);
+
+// Se conserva la autenticación anónima original.
+auth.signInAnonymously()
+.then(result=>{
+ uid=result.user.uid;
+ $("connection").textContent="Conectado a Firebase ✓";
+})
+.catch(error=>{
+ $("connection").textContent="Error Firebase: "+error.code+" - "+error.message;
+ console.error(error);
+});
+
+function hideAll(){["home","joinScreen","gameScreen"].forEach(id=>$(id).classList.add("hidden"));}
+function goHome(){
+ if(roomListener&&currentRoom){db.ref("rooms/"+currentRoom).off("value",roomListener);roomListener=null;}
+ currentRoom=null;myRole="";myName="";hideAll();$("home").classList.remove("hidden");
+}
+function makeCode(){return Math.random().toString(36).substring(2,8).toUpperCase();}
+
+async function createRoom(){
+ if(!uid){alert("Espera la conexión con Firebase.");return;}
+ try{
+  let code,ref,snap;
+  do{code=makeCode();ref=db.ref("rooms/"+code);snap=await ref.get();}while(snap.exists());
+  await ref.set({bankUid:uid,createdAt:firebase.database.ServerValue.TIMESTAMP,status:"waiting",players:{},balances:{},history:{},debts:{}});
+  currentRoom=code;myRole="bank";myName="Banco";openGame();
+ }catch(e){alert("Error al crear sala: "+e.message);console.error(e);}
+}
+function showJoin(){hideAll();$("joinScreen").classList.remove("hidden");}
+
+// Permite que un jugador ya registrado vuelva a entrar, incluso si la partida comenzó.
+// Un jugador nuevo solo puede entrar mientras la sala está esperando.
+async function joinRoom(){
+ if(!uid){$('joinStatus').textContent='Firebase todavía se está conectando. Espera unos segundos.';return;}
+ const name=$('playerName').value.trim();
+ const code=$('codeInput').value.trim().toUpperCase();
+ if(!name){$('joinStatus').textContent='Escribe tu nombre.';return;}
+ if(!/^[A-Z0-9]{6}$/.test(code)){$('joinStatus').textContent='Código inválido. Debe tener 6 letras o números.';return;}
+ $('joinStatus').textContent='Consultando la sala '+code+' en Firebase...';
+ const roomRef=db.ref('rooms/'+code);
+ try{
+  // Leer primero el estado REAL de la sala en el servidor.
+  const snap=await roomRef.once('value');
+  if(!snap.exists()){
+   $('joinStatus').textContent='Firebase no encuentra la sala '+code+'. Comprueba que ese sea el código que muestra el banco ahora mismo.';
+   return;
+  }
+  const room=snap.val()||{};
+  const players=room.players||{};
+  const alreadyJoined=Object.prototype.hasOwnProperty.call(players,uid);
+  if(!alreadyJoined&&room.status==='started'){
+   $('joinStatus').textContent='La partida ya comenzó. Solo pueden volver a entrar los jugadores registrados anteriormente en este mismo dispositivo.';
+   return;
+  }
+  if(!alreadyJoined&&Object.keys(players).length>=4){
+   $('joinStatus').textContent='La sala ya tiene sus 4 jugadores.';
+   return;
+  }
+  // Actualización directa de las dos rutas del jugador. No usa una transacción
+  // sobre toda la sala, que podía recibir null en el caché local y abortar.
+  const updates={};
+  if(!alreadyJoined){
+   updates['players/'+uid]={name:name,joinedAt:Date.now()};
+   if(!room.balances||room.balances[uid]===undefined)updates['balances/'+uid]=0;
+  }
+  if(Object.keys(updates).length){
+   await roomRef.update(updates);
+  }
+  currentRoom=code;
+  myRole='player';
+  myName=alreadyJoined?(players[uid].name||name):name;
+  $('joinStatus').textContent='';
+  openGame();
+ }catch(e){
+  console.error('Error al unirse a la sala:',e);
+  $('joinStatus').textContent='Firebase rechazó la entrada: '+(e.code||'error')+' — '+(e.message||'Comprueba las reglas y la conexión.');
+ }
+}
+
+function openGame(){
+ hideAll();$("gameScreen").classList.remove("hidden");
+ $("roleIcon").textContent=myRole==="bank"?"🏦":"🎮";
+ $("roleTitle").textContent=myRole==="bank"?"BANCO MAXIMPOLY":"SALA DE JUEGO";
+ $("roomCode").textContent=currentRoom;
+ $("bankPanel").classList.toggle("hidden",myRole!=="bank");
+ $("playerPanel").classList.toggle("hidden",myRole!=="player");
+ $("bankDebtFields").classList.toggle("hidden",myRole!=="bank");
+ $("playerDebtFields").classList.toggle("hidden",myRole!=="player");
+ $("welcomeName").textContent=myName;
+ listenRoom();
+}
+function listenRoom(){
+ if(roomListener&&currentRoom)db.ref("rooms/"+currentRoom).off("value",roomListener);
+ roomListener=snap=>{
+  const room=snap.val();
+  if(!room){alert("La sala ya no está disponible.");goHome();return;}
+  renderRoom(room);
+ };
+ db.ref("rooms/"+currentRoom).on("value",roomListener);
+}
+
+function renderRoom(room){
+ const players=room.players||{};const ids=Object.keys(players);const balances=room.balances||{};
+ $("playersList").innerHTML="";
+ ids.forEach(id=>{
+  const amount=Number(balances[id]||0);
+  const div=document.createElement("div");div.className="item";
+  const name=document.createElement("span");name.textContent="🎮 "+players[id].name+" — ";
+  const balance=document.createElement("strong");balance.textContent="MP$"+amount.toLocaleString("es-CO");
+  balance.className=amount>0?"green-balance":"red-balance";
+  div.append(name,balance);$("playersList").appendChild(div);
+ });
+ $("playerCount").textContent=ids.length+" / 4 jugadores";
+ $("startButton").disabled=ids.length<3||room.status==="started";
+ $("startButton").textContent=room.status==="started"?"PARTIDA INICIADA":"INICIAR PARTIDA";
+ $("gameStatus").textContent=room.status==="started"?"La partida está en marcha.":"Esperando al banco...";
+ const myAmount=Number(balances[uid]||0);
+ $("myBalance").textContent="MP$"+myAmount.toLocaleString("es-CO");
+ $("myBalance").classList.toggle("green-balance",myAmount>0);
+ $("myBalance").classList.toggle("red-balance",myAmount===0);
+ fillSelects(players);renderHistory(room);renderDebts(room);
+}
+
+function fillSelects(players){
+ const ids=Object.keys(players);
+ const transfer=$("transferTo"),oldTransfer=transfer.value;
+ transfer.innerHTML='<option value="">Selecciona destinatario</option><option value="BANK">🏦 Banco</option>';
+ ids.forEach(id=>{if(id!==uid)transfer.add(new Option("🎮 "+players[id].name,id));});transfer.value=oldTransfer;
+ const creditor=$("debtCreditor"),oldCreditor=creditor.value;
+ creditor.innerHTML='<option value="">Selecciona quién cobra</option><option value="BANK">🏦 Banco</option>';
+ ids.forEach(id=>{if(id!==uid)creditor.add(new Option(players[id].name,id));});creditor.value=oldCreditor;
+ const debtor=$("debtDebtor"),oldDebtor=debtor.value;
+ debtor.innerHTML='<option value="">Selecciona quién debe</option>';
+ ids.forEach(id=>debtor.add(new Option(players[id].name,id)));debtor.value=oldDebtor;
+ const give=$("giveTo"),oldGive=give.value;
+ give.innerHTML='<option value="">Selecciona jugador</option>';
+ ids.forEach(id=>give.add(new Option(players[id].name,id)));give.value=oldGive;
+ const adjust=$("adjustTo"),oldAdjust=adjust.value;
+ adjust.innerHTML='<option value="">Selecciona jugador</option>';
+ ids.forEach(id=>adjust.add(new Option(players[id].name,id)));adjust.value=oldAdjust;
+}
+
+async function changeRoom(mutator){
+ const ref=db.ref("rooms/"+currentRoom);
+ const result=await ref.transaction(room=>{
+  if(!room)return;
+  const copy=JSON.parse(JSON.stringify(room));
+  if(mutator(copy)===false)return;
+  return copy;
+ });
+ if(!result.committed)throw new Error("Operación no completada. Revisa los datos y el saldo.");
+ return result.snapshot.val();
+}
+function addHistory(room,type,from,to,amount,note){
+ room.history=room.history||{};const id=db.ref().push().key;
+ room.history[id]={type,from,to,amount:Number(amount),note:note||"",date:Date.now()};
+}
+
+async function startGame(){
+ try{
+  await changeRoom(room=>{
+   if(room.bankUid!==uid)return false;
+   if(Object.keys(room.players||{}).length<3)return false;
+   room.status="started";room.balances=room.balances||{};
+   Object.keys(room.players).forEach(id=>{if(room.balances[id]===undefined)room.balances[id]=0;});
+   return true;
+  });
+  $("bankStatus").textContent="¡Partida iniciada!";
+ }catch(e){$("bankStatus").textContent=e.message;}
+}
+
+async function giveMoney(){
+ const target=$("giveTo").value;const amount=Number($("giveAmount").value);
+ if(!target||!Number.isSafeInteger(amount)||amount<=0){$("bankStatus").textContent="Selecciona jugador y cantidad válida.";return;}
+ try{
+  await changeRoom(room=>{
+   if(room.bankUid!==uid||!room.players[target])return false;
+   room.balances=room.balances||{};room.balances[target]=Number(room.balances[target]||0)+amount;
+   addHistory(room,"Entrega del banco","Banco",room.players[target].name,amount,"Dinero entregado");return true;
+  });
+  $("giveAmount").value="";$("bankStatus").textContent="Dinero entregado correctamente.";
+ }catch(e){$("bankStatus").textContent=e.message;}
+}
+
+// El banco puede aumentar o descontar el saldo del jugador seleccionado.
+async function adjustMoney(action){
+ const target=$("adjustTo").value;const amount=Number($("adjustAmount").value);
+ if(!target||!Number.isSafeInteger(amount)||amount<=0){$("adjustStatus").textContent="Selecciona un jugador y escribe una cantidad válida.";return;}
+ try{
+  await changeRoom(room=>{
+   if(room.bankUid!==uid||!room.players||!room.players[target])return false;
+   room.balances=room.balances||{};
+   const current=Number(room.balances[target]||0);
+   if(action==="subtract"&&current<amount)return false;
+   const next=action==="add"?current+amount:current-amount;
+   if(!Number.isSafeInteger(next)||next<0)return false;
+   room.balances[target]=next;
+   const label=action==="add"?"Aumento del banco":"Descuento del banco";
+   addHistory(room,label,"Banco",room.players[target].name,amount,action==="add"?"Saldo aumentado":"Saldo descontado");
+   return true;
+  });
+  $("adjustAmount").value="";
+  $("adjustStatus").textContent=action==="add"?"Dinero aumentado correctamente.":"Dinero descontado correctamente.";
+ }catch(e){
+  $("adjustStatus").textContent=action==="subtract"?"No se pudo descontar: comprueba que el jugador tenga suficiente saldo.":"No se pudo aumentar el saldo. Revisa los datos.";
+ }
+}
+
+function playTransferSound(){
+ const audio=$("transferSound");
+ if(!audio)return;
+ try{audio.pause();audio.currentTime=0;const promise=audio.play();if(promise&&promise.catch)promise.catch(err=>console.warn("No se pudo reproducir el sonido:",err));}
+ catch(err){console.warn("No se pudo reproducir el sonido:",err);}
+}
+async function transferMoney(){
+ const target=$("transferTo").value;const amount=Number($("transferAmount").value);const note=$("transferNote").value.trim();
+ if(!target||!Number.isSafeInteger(amount)||amount<=0){$("transferStatus").textContent="Selecciona destinatario y cantidad válida.";return;}
+ if(myRole!=="player"){$("transferStatus").textContent="El banco utiliza Entregar dinero.";return;}
+ try{
+  await changeRoom(room=>{
+   if(room.status!=="started")return false;
+   room.balances=room.balances||{};const balance=Number(room.balances[uid]||0);
+   if(balance<amount)return false;
+   if(target!=="BANK"&&(!room.players||!room.players[target]))return false;
+   room.balances[uid]=balance-amount;let destination="Banco";
+   if(target!=="BANK"){
+    room.balances[target]=Number(room.balances[target]||0)+amount;
+    destination=room.players[target].name;
+   }
+   addHistory(room,"Pago",myName,destination,amount,note);return true;
+  });
+  $("transferAmount").value="";$("transferNote").value="";
+  $("transferStatus").textContent="Pago realizado correctamente.";
+  // Suena solo en el dispositivo del jugador que envía a otro jugador; no al pagar al banco.
+  if(target!=="BANK")playTransferSound();
+ }catch(e){$("transferStatus").textContent="No se pudo pagar. Revisa tu saldo y el estado de la partida.";}
+}
+
+async function createDebt(){
+ const debtor=myRole==="bank"?$("debtDebtor").value:uid;
+ const creditor=$("debtCreditor").value;const amount=Number($("debtAmount").value);
+ const note=$("debtNote").value.trim();const due=$("debtDate").value;
+ if(!debtor||!creditor||debtor===creditor||!Number.isSafeInteger(amount)||amount<=0){$("debtStatus").textContent="Completa correctamente los datos.";return;}
+ try{
+  await changeRoom(room=>{
+   if(myRole==="bank"&&room.bankUid!==uid)return false;
+   if(!room.players||!room.players[debtor])return false;
+   if(creditor!=="BANK"&&(!room.players||!room.players[creditor]))return false;
+   room.debts=room.debts||{};const id=db.ref().push().key;
+   room.debts[id]={debtor,creditor,amount,note,due,status:"pending",createdAt:Date.now()};
+   addHistory(room,"Deuda registrada",room.players[debtor].name,creditor==="BANK"?"Banco":room.players[creditor].name,amount,note);return true;
+  });
+  $("debtAmount").value="";$("debtNote").value="";$("debtDate").value="";
+  $("debtStatus").textContent="Deuda registrada correctamente.";
+ }catch(e){$("debtStatus").textContent=e.message;}
+}
+
+function renderDebts(room){
+ const debts=room.debts||{};const players=room.players||{};const mine=[],owed=[],finished=[];
+ Object.entries(debts).forEach(([id,d])=>{
+  if(d.status==="paid")finished.push({id,d});
+  else{if(d.debtor===uid)mine.push({id,d});if(d.creditor===uid)owed.push({id,d});if(myRole==="bank"&&d.creditor==="BANK")owed.push({id,d});}
+ });
+ const person=id=>id==="BANK"?"Banco":(players[id]?.name||"Jugador");
+ $("iOwe").innerHTML="";$("owedToMe").innerHTML="";$("debtHistory").innerHTML="";
+ function makeCard(item,kind){
+  const {id,d}=item;const div=document.createElement("div");div.className="item";
+  const text=document.createElement("div");
+  text.textContent=(kind==="mine"?"Debes pagar a "+person(d.creditor):"Te debe "+person(d.debtor))+" · MP$"+Number(d.amount).toLocaleString("es-CO")+(d.note?" · "+d.note:"")+(d.due?" · Fecha: "+d.due:"");
+  div.appendChild(text);
+  if(kind==="mine"){const btn=document.createElement("button");btn.className="bank";btn.textContent="PAGAR DEUDA";btn.onclick=()=>settleDebt(id);div.appendChild(btn);}
+  return div;
+ }
+ mine.forEach(d=>$("iOwe").appendChild(makeCard(d,"mine")));
+ owed.forEach(d=>$("owedToMe").appendChild(makeCard(d,"owed")));
+ if(!mine.length)$("iOwe").textContent="No tienes pagos pendientes.";
+ if(!owed.length)$("owedToMe").textContent="Nadie te debe dinero.";
+ finished.sort((a,b)=>(b.d.paidAt||0)-(a.d.paidAt||0)).slice(0,30).forEach(({d})=>{
+  const div=document.createElement("div");div.className="item";
+  div.textContent="✓ Pagada · MP$"+Number(d.amount).toLocaleString("es-CO")+" · "+person(d.debtor)+" → "+person(d.creditor);
+  $("debtHistory").appendChild(div);
+ });
+ if(!finished.length)$("debtHistory").textContent="Todavía no hay deudas pagadas.";
+}
+
+async function settleDebt(id){
+ try{
+  await changeRoom(room=>{
+   const d=room.debts&&room.debts[id];if(!d||d.status!=="pending"||d.debtor!==uid)return false;
+   room.balances=room.balances||{};const amount=Number(d.amount);const balance=Number(room.balances[uid]||0);
+   if(balance<amount)return false;
+   if(d.creditor!=="BANK"&&(!room.players||!room.players[d.creditor]))return false;
+   room.balances[uid]=balance-amount;
+   if(d.creditor!=="BANK")room.balances[d.creditor]=Number(room.balances[d.creditor]||0)+amount;
+   d.status="paid";d.paidAt=Date.now();
+   addHistory(room,"Deuda pagada",room.players[uid].name,d.creditor==="BANK"?"Banco":room.players[d.creditor].name,amount,d.note);return true;
+  });
+  alert("Deuda pagada correctamente.");
+ }catch(e){alert("No se pudo pagar. Comprueba que tengas saldo suficiente.");}
+}
+
+function renderHistory(room){
+ const entries=Object.values(room.history||{}).sort((a,b)=>(b.date||0)-(a.date||0));
+ $("historyList").innerHTML="";
+ entries.slice(0,50).forEach(item=>{
+  const div=document.createElement("div");div.className="item";
+  div.textContent=(item.type||"Movimiento")+" · "+(item.from||"")+" → "+(item.to||"")+" · MP$"+Number(item.amount||0).toLocaleString("es-CO")+(item.note?" · "+item.note:"")+" · "+(item.date?new Date(item.date).toLocaleString("es-CO"):"");
+  $("historyList").appendChild(div);
+ });
+ if(!entries.length)$("historyList").textContent="Todavía no hay movimientos.";
+}
+function copyCode(){
+ if(!currentRoom)return;
+ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(currentRoom).then(()=>alert("Código copiado: "+currentRoom)).catch(()=>prompt("Copia este código:",currentRoom));}
+ else prompt("Copia este código:",currentRoom);
+}
+function calcAdd(value){$("calcDisplay").value+=""+value;}
+function calcClear(){$("calcDisplay").value="";}
+function calcBackspace(){const display=$("calcDisplay");display.value=display.value.slice(0,-1);}
+function calcResult(){
+ const display=$("calcDisplay");const expression=display.value;if(!expression)return;
+ if(!/^[0-9+\-*/.() ]+$/.test(expression)){display.value="Error";return;}
+ try{
+  const result=Function('"use strict";return ('+expression+')')();
+  display.value=Number.isFinite(result)?String(result):"Error";
+ }catch(e){display.value="Error";}
+}
+
+
+/* VOLVER A LA SALA (banco y jugadores) */
+const CLAVE="maximpoly_sala";
+function leerSala(){
+ try{return JSON.parse(localStorage.getItem(CLAVE));}catch(e){return null;}
+}
+const botonVolver=document.createElement("button");
+botonVolver.className="success";
+$("home").insertBefore(botonVolver,$("connection"));
+function mostrarVolver(){
+ const s=leerSala();
+ botonVolver.classList.toggle("hidden",!s);
+ if(s)botonVolver.textContent="VOLVER A MI SALA "+s.code;
+}
+
+// Guarda el código cada vez que se entra a una sala
+const abrirOriginal=openGame;
+openGame=function(){
+ try{localStorage.setItem(CLAVE,JSON.stringify({code:currentRoom}));}catch(e){}
+ abrirOriginal();
+ mostrarVolver();
+};
+
+// Entra como banco o jugador según quién creó o se unió
+async function reingresar(code){
+ if(!uid){alert("Espera la conexión con Firebase.");return true;}
+ try{
+  const room=(await db.ref("rooms/"+code).once("value")).val();
+  if(!room)return false;
+  if(room.bankUid===uid){myRole="bank";myName="Banco";}
+  else if(room.players&&room.players[uid]){myRole="player";myName=room.players[uid].name;}
+  else return false;
+  currentRoom=code;openGame();return true;
+ }catch(e){alert("No se pudo volver: "+e.message);return true;}
+}
+
+botonVolver.onclick=async()=>{
+ const s=leerSala();
+ if(s&&!await reingresar(s.code))alert("La sala no existe o este navegador ya no está registrado en ella.");
+};
+
+// "Unirme" con el código también sirve para regresar, incluso al banco
+const unirseOriginal=joinRoom;
+joinRoom=async function(){
+ const code=$("codeInput").value.trim().toUpperCase();
+ if(uid&&/^[A-Z0-9]{6}$/.test(code)&&await reingresar(code))return;
+ return unirseOriginal();
+};
+mostrarVolver();
+
+</script>
+</body>
+</html>
